@@ -79,7 +79,8 @@ def test_archives_cannot_write_outside_their_folder(tmp_path, monkeypatch):
         info = tarfile.TarInfo("../outside.txt")
         info.size = 2
         t.addfile(info, io.BytesIO(b"no"))
-    with pytest.raises(tarfile.TarError):
+    # Setup brings its own Python 3.12. One from before mid-2023 has no filter for bad archives, and must unpack nothing.
+    with pytest.raises(tarfile.TarError if hasattr(tarfile, "tar_filter") else TypeError):
         setup.unpack(tar, tmp_path / "in")
     assert not (tmp_path / "outside.txt").exists()
 
