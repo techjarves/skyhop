@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+dist/
+build/
+!/app/desktop/build/
+*.egg-info/
+.env
+*.spec
+# What Skyhop makes on its first start: downloads, and settings, keys and history. Never upload these.
+/runtime/
+/data/
+/last-seen.jpg

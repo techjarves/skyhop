@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:" />
+    <title>Skyhop</title>
+  </head>
+  <body class="bar-page">
+    <main class="bar" data-mode="idle">
+      <section class="card" aria-label="Skyhop"><div class="sheet">
+        <div class="row">
+          <form class="ask"><input class="heard" type="text" aria-label="What should Skyhop do?" placeholder="What should Skyhop do?" role="combobox" aria-expanded="false" aria-controls="ideas" autocomplete="off" spellcheck="false" maxlength="4000" /><p class="said" aria-hidden="true" hidden></p></form>
+          <div class="doing" hidden>
+            <p class="sharing" title="The AI gets pictures of your screen until this task ends">Sharing screen</p>
+            <p class="status" aria-live="polite"></p>
+          </div>
+          <button type="button" class="mic" data-action="mic" aria-label="Turn the microphone on" aria-pressed="false">
+            <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M12 14.5a3.5 3.5 0 0 0 3.5-3.5V6a3.5 3.5 0 1 0-7 0v5a3.5 3.5 0 0 0 3.5 3.5Zm6-3.5a1 1 0 1 0-2 0 4 4 0 0 1-8 0 1 1 0 1 0-2 0 6 6 0 0 0 5 5.9V19H8.5a1 1 0 1 0 0 2h7a1 1 0 1 0 0-2H13v-2.1a6 6 0 0 0 5-5.9Z"/></svg>
+            <span class="through" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="" /></svg></span>
+          </button>
+          <button type="button" class="icon-btn" data-action="home" aria-label="Home, history and settings" title="Home, history and settings">
+            <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5 10 3.5l7 6V16a1 1 0 0 1-1 1h-3.5v-4.5h-5V17H4a1 1 0 0 1-1-1z"/></svg>
+          </button>
+          <button type="button" class="send" data-action="send" aria-label="Start the task" title="Start (Enter)" hidden>
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5.5 11.5L12 5l6.5 6.5"/></svg>
+          </button>
+          <button type="button" class="stop" data-action="stop" aria-label="Stop the task" title="Stop (Esc twice)" hidden>
+            <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4.5" fill="currentColor"/></svg>
+          </button>
+        </div>
+        <p class="context" hidden></p>
+        <div class="ideas" id="ideas" role="listbox" aria-label="Suggestions" hidden></div>
+        <ol class="steps" aria-label="Done so far" hidden></ol>
+        <div class="confirm" hidden>
+          <p class="confirm__text"></p>
+          <p class="change" hidden><s></s><svg viewBox="0 0 34 18" width="30" height="16" aria-label="changes to" role="img"><path d="M2 15C8 2 24 2 31 13M31 13l-6-1M31 13l1-6" /></svg><strong></strong></p>
+          <div class="confirm__actions">
+            <button type="button" class="btn" data-action="deny">Deny</button>
+            <button type="button" class="btn btn--primary" data-action="allow">Allow</button>
+          </div>
+        </div>
+        <div class="answer" hidden>
+          <p class="answer__problem" hidden></p>
+          <p class="answer__text"></p>
+          <div class="answer__foot"><button type="button" class="link-btn" data-action="replay" hidden>See the steps</button><button type="button" class="link-btn" data-action="new-chat">Start a new chat</button></div>
+        </div>
+      </div></section>
+    </main>
+    <script type="module" src="/src/ui/bar.ts"></script>
+  </body>
+</html>

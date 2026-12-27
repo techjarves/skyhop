@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'" />
+    <title>Skyhop badge</title>
+  </head>
+  <body>
+    <button type="button" class="badge" data-state="muted" aria-label="Skyhop: type a task" title="Skyhop">
+      <svg viewBox="0 0 48 48" aria-hidden="true">
+        <path class="arc" d="M13.5 31C14.5 13 33 10.5 35 28" />
+        <circle class="near" cx="13.5" cy="32" r="3.6" />
+        <circle class="ball" r="5.4" />
+      </svg>
+    </button>
+    <button type="button" class="close" aria-label="Put Skyhop away" title="Put Skyhop away. The shortcut or its menu brings it back." hidden>
+      <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" /></svg>
+    </button>
+    <div class="label" hidden>
+      <span class="through" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="" /></svg></span>
+      <span>Listening</span>
+      <button type="button" class="stop" aria-label="Turn the microphone off" title="Turn the microphone off"></button>
+    </div>
+    <script type="module" src="/src/ui/beacon.ts"></script>
+  </body>
+</html>

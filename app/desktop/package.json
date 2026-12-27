@@ -1,0 +1,6 @@
+{
+  "name": "skyhop",
+  "productName": "Skyhop",
+  "version": "0.1.0",
+  "main": "build/main.cjs"
+}

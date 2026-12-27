@@ -1,0 +1,135 @@
+/* Skyhop's look: quiet neutrals and one teal accent. nativeTheme decides light or dark. */
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#fafafa, #17191c);
+  --side: light-dark(#f3f4f4, #1c1f22);
+  --card: light-dark(#ffffff, #212529);
+  --hover: light-dark(#eceeee, #2a2f33);
+  --ink: light-dark(#191c1e, #eef1f2);
+  --ink-2: light-dark(#42494d, #c3cacd);
+  --muted: light-dark(#646c70, #969fa3);
+  --rule: light-dark(#e2e5e6, #33393d);
+  --accent: light-dark(#0b7468, #6fd6c5);
+  --accent-hi: light-dark(#095f55, #8be3d5);
+  --accent-ink: light-dark(#ffffff, #0c2320);
+  --accent-soft: light-dark(#e1f2ef, #1d3a36);
+  --error: light-dark(#b3261e, #ff9b92);
+  --success: light-dark(#1b7340, #7ad19a);
+  --warn-soft: light-dark(#fdf3dc, #3a301a);
+  --font: system-ui, -apple-system, 'Segoe UI Variable Text', 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
+  --mono: ui-monospace, 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace;
+  --radius-card: 18px;
+  --radius-inner: 10px;
+  --radius-pill: 999px;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur-micro: 120ms;
+  --dur-short: 220ms;
+  --shadow-card: 0 14px 36px -12px rgb(0 0 0 / 0.34), 0 1px 3px rgb(0 0 0 / 0.14);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  margin: 0;
+  overflow-x: clip;
+  font-family: var(--font);
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 16px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-inner);
+  background: var(--card);
+  font-weight: 550;
+  white-space: nowrap;
+  transition:
+    background-color var(--dur-micro) var(--ease-out),
+    opacity var(--dur-micro) var(--ease-out);
+}
+
+.btn:hover {
+  background: var(--hover);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.btn--primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.btn--primary:hover {
+  background: var(--accent-hi);
+  border-color: var(--accent-hi);
+}
+
+.link-btn {
+  border: 0;
+  padding: 4px 0;
+  background: none;
+  color: var(--accent);
+  font-weight: 550;
+}
+
+.link-btn:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+kbd {
+  font: inherit;
+  font-size: 12px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  border: 1px solid var(--rule);
+  background: var(--side);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="Skyhop">
+  <rect x="12" y="12" width="232" height="232" rx="56" fill="#12312f"/>
+  <path d="M70 164C76 92 172 72 186 146" fill="none" stroke="#7fe0d0" stroke-width="18" stroke-linecap="round"/>
+  <circle cx="70" cy="172" r="17" fill="#7fe0d0"/>
+  <circle cx="187" cy="172" r="25" fill="#ffffff"/>
+</svg>

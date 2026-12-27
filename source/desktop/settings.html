@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:"
+    />
+    <title>Skyhop</title>
+  </head>
+  <body class="settings">
+    <aside class="side">
+      <div class="brand">
+        <svg class="brand__badge" viewBox="0 0 48 48" aria-hidden="true">
+          <path d="M13.5 31C14.5 13 33 10.5 35 28" />
+          <circle cx="13.5" cy="32" r="3.6" />
+          <circle class="ball" cx="35" cy="32" r="5.4" />
+        </svg>
+        <span>Skyhop</span>
+      </div>
+      <nav aria-label="Pages">
+        <button type="button" data-page="home">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 9.5 10 3.5l7 6V16a1 1 0 0 1-1 1h-3.5v-4.5h-5V17H4a1 1 0 0 1-1-1z" /></svg
+          >Home
+        </button>
+        <button type="button" data-page="history">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 10a6.5 6.5 0 1 0 2-4.7M3.5 3.5v3h3M10 6.5V10l2.5 1.5" /></svg>History
+        </button>
+        <details id="preferences">
+          <summary>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M10 3h4l.7 2.4 1.8 1 2.4-.6 2 3.4-1.7 1.8v2l1.7 1.8-2 3.4-2.4-.6-1.8 1L14 21h-4l-.7-2.4-1.8-1-2.4.6-2-3.4L4.8 13v-2L3.1 9.2l2-3.4 2.4.6 1.8-1z"
+              />
+              <circle cx="12" cy="12" r="3" /></svg
+            >Settings
+          </summary>
+          <button type="button" data-page="ai">
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <rect x="4" y="4" width="12" height="12" rx="3" />
+              <path d="M8 1.5V4M12 1.5V4M8 16v2.5M12 16v2.5M1.5 8H4M1.5 12H4M16 8h2.5M16 12h2.5" /></svg
+            >AI model
+          </button>
+          <button type="button" data-page="behavior">
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <path d="M2.5 6h6M12.5 6h5M2.5 14h3M9.5 14h8" />
+              <circle cx="10.5" cy="6" r="2" />
+              <circle cx="7.5" cy="14" r="2" /></svg
+            >Behavior
+          </button>
+          <button type="button" data-page="voice">
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <rect x="7.5" y="2" width="5" height="9" rx="2.5" />
+              <path d="M4.5 9a5.5 5.5 0 0 0 11 0M10 14.5V18" /></svg
+            >Voice
+          </button>
+          <button type="button" data-page="look">
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <circle cx="10" cy="10" r="7" />
+              <path d="M10 3a7 7 0 0 1 0 14z" fill="currentColor" /></svg
+            >Appearance
+          </button>
+          <button type="button" data-page="privacy">
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <rect x="4" y="9" width="12" height="8.5" rx="2" />
+              <path d="M6.5 9V6a3.5 3.5 0 0 1 7 0v3" /></svg
+            >Privacy
+          </button>
+        </details>
+      </nav>
+      <p class="status" role="status"></p>
+      <button id="health" type="button" popovertarget="checks">Checking…</button>
+      <div id="checks" popover></div>
+    </aside>
+
+    <main>
+      <section class="page dashboard" data-page="home" hidden>
+        <header class="welcome">
+          <svg class="brand__badge" viewBox="0 0 48 48" aria-hidden="true">
+            <path d="M13.5 31C14.5 13 33 10.5 35 28" />
+            <circle cx="13.5" cy="32" r="3.6" />
+            <circle class="ball" cx="35" cy="32" r="5.4" />
+          </svg>
+          <h1>How can I help?</h1>
+        </header>
+        <form id="ask">
+          <textarea id="task" rows="1" aria-label="Describe your task" autocomplete="off" spellcheck="false" maxlength="4000"></textarea>
+          <div class="ask-actions">
+            <button type="button" class="round round--quiet" aria-pressed="false" hidden>
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <rect x="7.5" y="2" width="5" height="9" rx="2.5" />
+                <path d="M4.5 9a5.5 5.5 0 0 0 11 0M10 14.5V18" />
+              </svg>
+              <span id="voice-state" aria-live="polite">Use voice</span>
+            </button>
+            <button type="submit" class="round" aria-label="Start the task" title="Start (Enter)">
+              Start task <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h13m-5-5 5 5-5 5" /></svg>
+            </button>
+          </div>
+        </form>
+        <div class="examples" role="group" aria-label="Try an example">
+          <button type="button">
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <rect x="2" y="3" width="16" height="11" rx="2" />
+              <path d="M10 14v3m-4 0h8" /></svg
+            >Describe my screen
+          </button>
+          <button type="button">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v10m-4-4 4 4 4-4M3 13v3q0 1 1 1h12q1 0 1-1v-3" /></svg>Find my latest
+            download
+          </button>
+          <button type="button">
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <rect x="2.5" y="4" width="15" height="13" rx="2" />
+              <path d="M6 2v4m8-4v4M3 8h14" /></svg
+            >Open Calendar
+          </button>
+        </div>
+      </section>
+
+      <section class="page page--wide" data-page="history" hidden>
+        <div class="history-head">
+          <h1>History</h1>
+          <input type="search" id="history-search" placeholder="Search history" aria-label="Search history" />
+        </div>
+        <p class="lead" id="none" role="status" hidden></p>
+        <div id="list"></div>
+      </section>
+
+      <section class="page" data-page="ai" hidden>
+        <h1>AI model</h1>
+        <div id="two" hidden>
+          <label class="model-row">
+            <span>Default AI</span>
+            <select id="careful"></select>
+          </label>
+          <label class="model-row">
+            <span>Quick tasks</span>
+            <select id="quick"></select>
+          </label>
+          <label class="model-row" id="quick_model_row" hidden>
+            <span>Quick task model</span>
+            <input id="quick_model" list="quick_models" autocomplete="off" spellcheck="false" />
+            <datalist id="quick_models"></datalist>
+          </label>
+          <label class="model-row" id="effort_row" hidden>
+            <span>Claude’s thinking</span>
+            <select id="effort">
+              <option value="low">Fast</option>
+              <option value="medium">Balanced</option>
+              <option value="high">Thorough</option>
+            </select>
+          </label>
+          <section id="trial">
+            <div class="trial__head">
+              <div>
+                <h2>Screen test</h2>
+                <p class="hint" id="trial_note"></p>
+              </div>
+              <button type="button" class="btn"></button>
+            </div>
+            <div id="trials" aria-live="polite" hidden></div>
+          </section>
+          <button type="button" class="link-btn" data-action="connect" aria-expanded="false" aria-controls="providers">Manage connections</button>
+        </div>
+        <div id="providers" role="radiogroup" aria-label="AI model"></div>
+        <button type="button" class="link-btn" data-action="more"></button>
+
+        <form class="editor" id="editor" novalidate hidden>
+          <p class="editor__lead"></p>
+          <div class="field" data-for="plan">
+            <p class="plan__text"></p>
+            <div class="inline"><code class="sign-in"></code><button type="button" class="btn" data-action="plan"></button></div>
+          </div>
+          <label class="field" data-for="base"
+            ><span>Address</span><input id="base_url" type="url" autocomplete="off" spellcheck="false"
+          /></label>
+          <label class="field" data-for="key"
+            ><span>API key <a class="get-key" target="_blank" rel="noreferrer">Get a key</a></span
+            ><input id="api_key" type="password" autocomplete="off" spellcheck="false"
+          /></label>
+          <div class="field" data-for="model">
+            <span><label for="model">Model</label></span>
+            <div class="inline">
+              <input id="model" list="models" autocomplete="off" spellcheck="false" /><button type="button" class="btn" data-action="fetch">
+                Fetch models
+              </button>
+            </div>
+            <datalist id="models"></datalist>
+            <p class="hint" id="model_hint"></p>
+          </div>
+          <p class="warn" id="insecure" hidden>
+            This address isn't encrypted, so others on the network could read your key and your screen.
+          </p>
+          <div class="editor__foot">
+            <p class="message" role="status"></p>
+            <button type="submit" class="btn btn--primary">Check and use</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="page" data-page="behavior" hidden>
+        <h1>Behavior</h1>
+        <p class="lead">How Skyhop works while it does a task.</p>
+        <div class="group">
+          <label class="row"
+            ><span class="row__text"
+              ><strong>Ask before every step</strong
+              ><span>Skyhop always asks before it sends, buys or deletes. This adds every click and key.</span></span
+            ><input type="checkbox" role="switch" data-setting="confirm_all_actions"
+          /></label>
+          <label class="row"
+            ><span class="row__text"
+              ><strong>Include selected text</strong><span>Text you have selected goes along with the task.</span></span
+            ><input type="checkbox" role="switch" data-setting="grab_selection"
+          /></label>
+          <label class="row"
+            ><span class="row__text"
+              ><strong>Send a picture at every step</strong
+              ><span>Off, the AI works from a list of what's on screen, and gets a picture only when it needs one.</span></span
+            ><input type="checkbox" role="switch" data-setting="always_pictures"
+          /></label>
+          <div class="row">
+            <span class="row__text"><strong>Pointer speed</strong><span>Slower is easier to follow.</span></span>
+            <div class="segments" id="speed" role="radiogroup" aria-label="Pointer speed"></div>
+          </div>
+          <div class="row">
+            <span class="row__text"><strong>Shortcut</strong><span>Opens the bar, and stops a running task.</span></span
+            ><button type="button" class="shortcut" id="hotkey"></button>
+          </div>
+        </div>
+        <h2><label for="instructions">Your instructions</label></h2>
+        <textarea
+          id="instructions"
+          rows="5"
+          maxlength="4000"
+          placeholder="For example: answer in Hindi. Use Chrome for anything on the web."
+        ></textarea>
+        <p class="hint">Skyhop follows these on every task.</p>
+      </section>
+
+      <section class="page" data-page="voice" hidden>
+        <h1>Voice</h1>
+        <p class="lead">Say a task instead of typing it.</p>
+        <div class="group">
+          <label class="row"
+            ><span class="row__text"><strong>Speak tasks</strong><span id="voice_help"></span></span
+            ><input type="checkbox" role="switch" id="voice"
+          /></label>
+          <label class="row needs-voice"
+            ><span class="row__text"><strong>Only listen for the wake words</strong><span>Everything else is ignored. When it’s off, any command or question starts a task, also from a video.</span></span
+            ><input type="checkbox" role="switch" data-setting="wake_word"
+          /></label>
+          <label class="row needs-voice"
+            ><span class="row__text"><strong>Wake words</strong><span id="phrase_help"></span></span
+            ><input type="text" id="wake_phrase" maxlength="30" autocomplete="off" spellcheck="false"
+          /></label>
+          <label class="row needs-voice"
+            ><span class="row__text"><strong>Microphone</strong><span id="microphone_help"></span></span
+            ><select id="microphone"></select
+          ></label>
+        </div>
+        <div class="group" id="speaking" hidden>
+          <label class="row"
+            ><span class="row__text"><strong>Read captions aloud</strong></span
+            ><input type="checkbox" role="switch" data-setting="speak_captions"
+          /></label>
+          <label class="row"
+            ><span class="row__text"><strong>Voice</strong></span
+            ><select id="speaker_voice"></select
+          ></label>
+        </div>
+      </section>
+
+      <section class="page" data-page="look" hidden>
+        <h1>Appearance</h1>
+        <p class="lead">Applies to every Skyhop window.</p>
+        <div class="themes" role="radiogroup" aria-label="Theme">
+          <label
+            ><input type="radio" name="theme" value="system" /><span class="swatch swatch--system" aria-hidden="true"><i></i><i></i></span
+            >Same as system</label
+          >
+          <label
+            ><input type="radio" name="theme" value="light" /><span class="swatch swatch--light" aria-hidden="true"><i></i></span
+            >Light</label
+          >
+          <label
+            ><input type="radio" name="theme" value="dark" /><span class="swatch swatch--dark" aria-hidden="true"><i></i></span>Dark</label
+          >
+        </div>
+      </section>
+
+      <section class="page" data-page="privacy" hidden>
+        <h1>Privacy</h1>
+        <p class="lead">What leaves this computer, and what stays on the drive.</p>
+        <div class="group">
+          <div class="row">
+            <span class="row__text"><strong>Your screen</strong><span id="screen_help"></span></span>
+          </div>
+          <form class="row" id="protect">
+            <span class="row__text"><strong>Passphrase for saved keys</strong><span id="protect_help"></span></span
+            ><span class="inline"
+              ><input
+                id="passphrase"
+                type="password"
+                autocomplete="off"
+                placeholder="8 characters or more"
+                aria-label="New passphrase" /><button type="submit" class="btn"></button
+            ></span>
+          </form>
+          <label class="row"
+            ><span class="row__text"
+              ><strong>Hide password managers</strong
+              ><span
+                >Their windows are black in the pictures the AI gets, and are never read. Passwords shown in a browser are not covered.</span
+              ></span
+            ><input type="checkbox" role="switch" data-setting="hide_secrets"
+          /></label>
+          <label class="row"
+            ><span class="row__text"
+              ><strong>Keep a history</strong
+              ><span
+                >What each task did and where it clicked, on this drive only. Never pictures of your screen, nor the words Skyhop
+                types.</span
+              ></span
+            ><input type="checkbox" role="switch" data-setting="history"
+          /></label>
+          <div class="row">
+            <span class="row__text"><strong>Past tasks</strong><span id="history_help"></span></span
+            ><button type="button" class="btn" data-action="clear-history"></button>
+          </div>
+          <div class="row">
+            <span class="row__text"
+              ><strong>Conversation</strong><span>Skyhop remembers earlier tasks until you clear them or quit.</span></span
+            ><button type="button" class="btn" data-action="forget">Clear</button>
+          </div>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="/src/ui/settings.ts"></script>
+  </body>
+</html>
