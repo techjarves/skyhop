@@ -1156,3 +1156,27 @@ def test_words_skyhop_talks_over_leave_the_field():
     shell.engine._show_words(late, "open the door")
     with pytest.raises(AssertionError):
         shell.next("hearing", timeout=0.2)
+
+
+def test_on_windows_no_task_starts_before_the_user_allows_it(monkeypatch):
+    monkeypatch.setattr("skyhop.engine.asks_itself", lambda: True)
+    shell = Shell([reply("Done.")])
+    shell.send(type="access.get", id=1)
+    assert shell.reply_to(1)["result"] == {"system": "windows", "screen": False}
+    shell.send(type="task.run", text="scroll down")  # a quick command presses keys without the AI
+    assert "Press Allow" in shell.next("finished")["answer"]
+    shell.send(type="task.run", text="say done")
+    assert "Press Allow" in shell.next("finished")["answer"]
+    assert not shell.client.requests and not shell.executor.calls
+
+    shell.send(type="access.screen", id=2)
+    assert shell.reply_to(2)["result"] == {"system": "windows", "screen": True, "problem": ""}
+    assert shell.saved[-1].access
+    shell.send(type="task.run", text="say done")
+    assert shell.next("finished")["answer"] == "Done."
+
+
+def test_elsewhere_nothing_is_asked():
+    shell = Shell()
+    shell.send(type="access.get", id=1)
+    assert shell.reply_to(1)["result"] == {"system": "", "screen": True}

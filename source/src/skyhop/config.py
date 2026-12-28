@@ -82,6 +82,7 @@ class Config:
     grab_selection: bool = True
     hide_secrets: bool = True  # password managers are black in the pictures the AI gets
     voice: bool = False  # the microphone stays closed until the user turns voice on in Settings
+    access: bool = False  # the user let Skyhop see and control the screen, on Windows, which has no such question itself
     onboarded: bool = False  # the setup screens were finished
     theme: str = "system"  # "system", "light" or "dark"
     wake_word: bool = True  # a new task starts with the words below; False: any order or question starts one
@@ -184,6 +185,8 @@ def load_config(path: Path | None = None) -> Config:
     if "wake_phrase" not in data:  # from before "Hey Sky", when a video could start a task
         data.pop("wake_word", None)
     cfg = Config(**{k: v for k, v in data.items() if k in known})
+    if "access" not in data:  # set up before this was asked, and used since
+        cfg.access = cfg.onboarded
     for env, attr in _ENV_OVERRIDES.items():
         if os.environ.get(env):
             setattr(cfg, attr, os.environ[env])

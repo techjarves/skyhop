@@ -1,4 +1,5 @@
 import re
+import sys
 from queue import Queue
 from types import SimpleNamespace
 
@@ -175,7 +176,9 @@ def test_the_reason_is_told_as_it_is():
 def test_stopping_the_sharing_stops_skyhop_and_forgets_the_yes(monkeypatch, tmp_path):
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path))
     wayland._save_token("abc")
-    assert wayland._saved_token() == "abc" and wayland._token_file().stat().st_mode & 0o777 == 0o600
+    assert wayland._saved_token() == "abc"
+    if sys.platform != "win32":  # which has no such modes
+        assert wayland._token_file().stat().st_mode & 0o777 == 0o600
     desktop, ended, stopped = opened(), Queue(), []
     desktop.portal, desktop.ended, desktop.on_end = None, ended, lambda: stopped.append(True)
     ended.put("closed by the desktop")

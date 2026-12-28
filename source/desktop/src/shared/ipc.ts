@@ -153,7 +153,8 @@ export interface PermissionState {
   screen: boolean;
   accessibility: boolean;
   restart: boolean;
-  shortcut?: boolean; // only on a Linux desktop that asks about it (Wayland)
+  system?: 'wayland' | 'windows'; // whose question it is; macOS when missing
+  shortcut?: boolean; // only on Wayland, which asks about it too
   problem?: string; // why the last question did not end in a yes
 }
 

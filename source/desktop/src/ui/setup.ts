@@ -54,6 +54,7 @@ const TIPS = (keys: string): Tip[] => [
     says: mac ? 'Still running, up here' : 'Still running, down here',
   },
 ];
+const ROWS = { mac: ['screen', 'accessibility'], wayland: ['screen', 'shortcut'], windows: ['screen'] } as const;
 const TIP_TIME = 5500; // the same as --tip in setup.css
 
 const message = $('.message');
@@ -130,13 +131,13 @@ function render(): void {
   if (step === 'voice') renderVoice();
   renderScene();
   if (step === 'permissions') {
-    const system = grants.shortcut === undefined ? 'mac' : 'wayland';
+    const system = grants.system ?? 'mac';
     for (const part of document.querySelectorAll<HTMLElement>('[data-system]')) part.hidden = part.dataset.system !== system;
     if (!busy && !waiting && message.dataset.tone !== 'error')
       say(
         grants.screen && grants.accessibility ? '' : system === 'mac' ? 'Allow both to continue.' : 'Allow screen and control to continue.',
       );
-    for (const name of system === 'mac' ? (['screen', 'accessibility'] as const) : (['screen', 'shortcut'] as const)) {
+    for (const name of ROWS[system]) {
       const on = Boolean(grants[name]);
       const row = $(`[data-system="${system}"] [data-grant="${name}"]`);
       row.toggleAttribute('data-on', on);
@@ -393,7 +394,7 @@ async function forward(): Promise<void> {
 async function ask(name: 'screen' | 'shortcut'): Promise<void> {
   if (waiting) return;
   waiting = name;
-  say('Answer the question from your desktop. It may be behind this window.');
+  if (grants.system === 'wayland') say('Answer the question from your desktop. It may be behind this window.');
   render();
   let problem = '';
   try {
@@ -415,7 +416,7 @@ document.addEventListener('click', (event) => {
     asked = true;
     render();
   }
-  if (action === 'ask-screen' && grants.shortcut !== undefined) void ask('screen');
+  if (action === 'ask-screen' && grants.system) void ask('screen');
   else if (action === 'ask-screen') void api.host('permissions.ask.screen');
   if (action === 'ask-shortcut') void ask('shortcut');
   if (action === 'ask-accessibility') void api.host('permissions.ask.accessibility');

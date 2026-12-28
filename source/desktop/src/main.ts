@@ -932,13 +932,14 @@ function openSetup(): void {
   });
 }
 
-/** A Wayland desktop asks its own questions, about the screen and the shortcut. The engine puts them, and knows the answers. */
-async function linuxAccess(type: HostRequest): Promise<PermissionState> {
-  const parent = setup ? `x11:${setup.getNativeWindowHandle().readUInt32LE(0).toString(16)}` : ''; // the question opens in front of it
+/** Everywhere but on macOS the engine knows what is allowed. A Wayland desktop asks the user itself; on Windows Skyhop does. */
+async function engineAccess(type: HostRequest): Promise<PermissionState> {
+  const linux = process.platform === 'linux';
+  const parent = setup && linux ? `x11:${setup.getNativeWindowHandle().readUInt32LE(0).toString(16)}` : ''; // the question opens in front of it
   const request =
     type === 'permissions.ask.screen' ? 'access.screen' : type === 'permissions.ask.shortcut' ? 'access.shortcut' : 'access.get';
-  const { needed, screen, shortcut, problem } = (await engine.request(request, { parent })) as Required<PermissionState>;
-  return { needed, screen, accessibility: screen, restart: false, ...(needed ? { shortcut, problem } : {}) };
+  const { system, ...answer } = (await engine.request(request, { parent })) as Pick<PermissionState, 'system' | 'screen' | 'shortcut'>;
+  return { needed: Boolean(system), accessibility: answer.screen, restart: false, ...answer, ...(system ? { system } : {}) };
 }
 
 /** Opens System Settings with a small panel beside it that holds Skyhop's icon, ready to drag into the list. */
@@ -963,7 +964,7 @@ async function guideTo(name: PermissionName): Promise<void> {
 async function welcome(): Promise<void> {
   const { config, locked } = (await engine.request('settings.get')) as Settings;
   nativeTheme.themeSource = config.theme;
-  const { screen: sees, accessibility } = permissions();
+  const { screen: sees, accessibility } = process.platform === 'win32' ? await engineAccess('permissions.get') : permissions();
   if (!config.onboarded || locked || !sees || !accessibility) {
     stage = 'setup';
     bar?.hide();
@@ -1110,7 +1111,7 @@ function listen(): void {
   });
   ipcMain.handle(CHANNELS.host, async (event, type: unknown) => {
     if (!fromApp(event) || !includes(HOST_REQUESTS, type)) throw new Error('not allowed');
-    if (process.platform === 'linux' && type !== 'app.restart') return linuxAccess(type);
+    if (process.platform !== 'darwin' && type !== 'app.restart') return engineAccess(type);
     if (type === 'permissions.ask.screen') await guideTo('screen');
     if (type === 'permissions.ask.accessibility') await guideTo('accessibility');
     if (type === 'app.restart') restart();

@@ -110,6 +110,7 @@ def test_every_download_is_pinned_and_from_an_official_place():
         assert any(n.startswith("jeepney") for n in names) == (lock.name == "linux-x64.txt")
 
 
+@pytest.mark.skipif(not hasattr(tarfile, "tar_filter"), reason="setup brings its own Python 3.12, which can filter archives")
 def test_linux_gets_a_sound_library_of_its_own(tmp_path):
     root, voice = tmp_path / "root", tmp_path / "voice"
     archive = io.BytesIO()

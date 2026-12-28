@@ -119,6 +119,12 @@ def not_on_wayland(monkeypatch):
     monkeypatch.setattr("skyhop.wayland.running", lambda: False)
 
 
+@pytest.fixture(autouse=True)
+def windows_was_allowed(monkeypatch):
+    """The question Skyhop asks itself on Windows has tests of its own."""
+    monkeypatch.setattr("skyhop.engine.asks_itself", lambda: False)
+
+
 @pytest.fixture
 def executor():
     return FakeExecutor()

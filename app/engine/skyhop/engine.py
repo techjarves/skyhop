@@ -328,13 +328,20 @@ class Engine:
         return {"theme": self.cfg.theme, "onboarded": self.cfg.onboarded}
 
     def access(self, _msg: dict) -> dict:
-        """What a Wayland desktop lets Skyhop do. Elsewhere on Linux it needs no permission."""
-        if not wayland.running():
-            return {"needed": False, "screen": True, "shortcut": True, "problem": ""}
-        return {"needed": True, "screen": wayland.allowed(), "shortcut": wayland.shortcut_allowed(self.cfg.hotkey), "problem": ""}
+        """What Skyhop may do here, and whose question that is: a Wayland desktop's, or on Windows Skyhop's own."""
+        if wayland.running():
+            return {"system": "wayland", "screen": wayland.allowed(), "shortcut": wayland.shortcut_allowed(self.cfg.hotkey)}
+        if asks_itself():
+            return {"system": "windows", "screen": self.cfg.access}
+        return {"system": "", "screen": True}
 
     def ask_screen(self, msg: dict) -> dict:
-        problem = wayland.ask(str(msg.get("parent") or "")) if wayland.running() else ""
+        problem = ""
+        if wayland.running():
+            problem = wayland.ask(str(msg.get("parent") or ""))
+        elif asks_itself():
+            self.cfg.access = True
+            self.save(self.cfg)
         return {**self.access({}), "problem": problem}
 
     def ask_shortcut(self, _msg: dict) -> dict:
@@ -568,6 +575,9 @@ class Engine:
             self.emit({"type": "status", "text": "Got it"})
             return
         self.spoken, self.asked = bool(msg.get("spoken")), False
+        if asks_itself() and not self.cfg.access:  # also before the quick commands, which press keys
+            self._finish(NOT_ALLOWED)
+            return
         answer = self.quick(text)
         if answer is not None:
             if self.cfg.history and OPEN_RE.match(text):  # not "scroll down" and the like: they say little later
@@ -1112,6 +1122,14 @@ COMMANDS: dict[str, Callable[[Engine, dict], Any]] = {
     "voice.preview": Engine.preview_voice,
     "voice.hush": Engine.hush,
 }
+
+NOT_ALLOWED = "Skyhop may not see and control the screen yet. Press Allow in its setup window first."
+
+
+def asks_itself() -> bool:
+    """Windows lets every app see and control the screen, and asks the user nothing."""
+    return sys.platform == "win32"
+
 
 SLOW = {"access.screen", "access.shortcut", "voice.enable", "ai.try", "provider.check", "models.list", "plan.status", "plan.install", "plan.login", "keys.unlock", "keys.protect"}
 

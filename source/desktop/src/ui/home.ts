@@ -53,8 +53,8 @@ export function renderChecks(settings: Settings, ai: string, grants: PermissionS
     const fix = () => (grants.screen && grants.accessibility && !grants.restart ? openPage('privacy') : api.ui('setup:open'));
     if (grants.restart && grants.screen && grants.accessibility) parts.push(check('Restart', 'Open setup', false, fix));
     parts.push(check('Screen', word(grants.screen), grants.screen, fix));
-    if (grants.shortcut === undefined) parts.push(check('Control', word(grants.accessibility), grants.accessibility, fix));
-    else parts.push(check('Shortcut', word(grants.shortcut), grants.shortcut, () => api.ui('setup:open')));
+    if (!grants.system) parts.push(check('Control', word(grants.accessibility), grants.accessibility, fix));
+    if (grants.shortcut !== undefined) parts.push(check('Shortcut', word(grants.shortcut), grants.shortcut, () => api.ui('setup:open')));
   }
   parts.push(
     check('Microphone', !config.voice ? 'Off' : listening ? (through?.name ?? 'Listening') : 'Muted', config.voice && listening, () =>
