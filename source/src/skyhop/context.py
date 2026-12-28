@@ -71,8 +71,11 @@ def focus_handle(handle: int | None) -> None:
 def grab_selection() -> str | None:
     """Copy the current selection without losing the user's clipboard. Not in a terminal, where Ctrl+C ends what is
     running, nor in a password manager."""
-    from skyhop import apps_seen
+    from skyhop import apps_seen, wayland
     from skyhop.actions import _own_keys
+
+    if wayland.running():  # pressing Ctrl+C there takes the user's permission, which only a task asks for
+        return None
 
     app = apps_seen.front()
     if apps_seen.TERMINALS.search(app) or apps_seen.SECRETS.search(app):

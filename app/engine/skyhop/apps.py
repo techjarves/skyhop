@@ -1,7 +1,7 @@
 """Resolve a spoken app name before falling back to a model.
 
 Windows uses the App Paths registry and Start menu. macOS looks for named
-application bundles in the standard Applications directories.
+application bundles in the standard Applications directories. Linux has apps_linux.py.
 """
 
 from __future__ import annotations
@@ -146,6 +146,16 @@ def _find_mac_app(spoken: str) -> str | None:
     return None
 
 
+def _finder() -> Callable[[str], str | None]:
+    if sys.platform == "darwin":
+        return _find_mac_app
+    if sys.platform.startswith("linux"):
+        from skyhop import apps_linux
+
+        return apps_linux.find
+    return find
+
+
 OPEN_RE = re.compile(r"^(?:please\s+)?(?:open|launch|start|run)\s+(?P<app>[\w\s+.-]{1,40}?)[.!]?$", re.I)
 
 
@@ -154,6 +164,6 @@ def quick_open(text: str, find_app: Callable[[str], str | None] | None = None) -
     match = OPEN_RE.match(text.strip())
     if not match or re.search(r"\b(and|then|with|in|on|to)\b", match["app"], re.I):
         return None  # anything more than one app is a task for the model
-    resolver = find_app if find_app is not None else (_find_mac_app if sys.platform == "darwin" else find)
+    resolver = find_app if find_app is not None else _finder()
     target = resolver(match["app"])
     return (match["app"].strip(), target) if target else None

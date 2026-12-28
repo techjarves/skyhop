@@ -94,7 +94,8 @@ def test_the_permission_borrowing_switches_are_turned_off(tmp_path):
 
 def test_every_download_is_pinned_and_from_an_official_place():
     official = ("https://github.com/electron/", "https://nodejs.org/", "https://github.com/desktop/dugite-native/",
-                "https://github.com/git-for-windows/", "https://github.com/openai/codex/", "https://github.com/astral-sh/")
+                "https://github.com/git-for-windows/", "https://github.com/openai/codex/", "https://github.com/astral-sh/",
+                "https://conda.anaconda.org/conda-forge/")
     systems = json.loads((SETUP / "manifest.json").read_text())["systems"]
     rows = [r.split("\t") for r in (SETUP / "python.tsv").read_text().splitlines()]
     assert set(systems) == {r[0] for r in rows} == {"windows-x64", "linux-x64", "macos-arm64", "macos-x64"}
@@ -107,3 +108,25 @@ def test_every_download_is_pinned_and_from_an_official_place():
         # Setup installs wheels only, and these have none; nothing Skyhop uses needs them.
         assert not [n for n in names if n.startswith(("evdev", "mouseinfo", "python3-xlib"))]
         assert any(n.startswith("jeepney") for n in names) == (lock.name == "linux-x64.txt")
+
+
+def test_linux_gets_a_sound_library_of_its_own(tmp_path):
+    root, voice = tmp_path / "root", tmp_path / "voice"
+    archive = io.BytesIO()
+    with tarfile.open(fileobj=archive, mode="w:bz2") as t:
+        for name, body in (("lib/libportaudio.so.2.0.0", b"library"), ("info/licenses/LICENSE.txt", b"licence")):
+            info = tarfile.TarInfo(name)
+            info.size = len(body)
+            t.addfile(info, io.BytesIO(body))
+        link = tarfile.TarInfo("lib/libportaudio.so.2")
+        link.type, link.linkname = tarfile.SYMTYPE, "libportaudio.so.2.0.0"
+        t.addfile(link)
+    body = archive.getvalue()
+    part = {"label": "PortAudio", "url": "https://example.com/portaudio.tar.bz2", "size": len(body), "sha256": hashlib.sha256(body).hexdigest()}
+    (root / "setup").mkdir(parents=True)
+    (root / "setup" / "manifest.json").write_text(json.dumps({"systems": {"linux-x64": {"portaudio": part}, "windows-x64": {}}}))
+    (tmp_path / "portaudio.tar.bz2").write_bytes(body)  # downloaded already
+    setup.fetch_tool(root, "linux-x64", "portaudio", voice, tmp_path)
+    assert {p.name: p.read_bytes() for p in (voice / "portaudio").iterdir()} == {"libportaudio.so.2": b"library", "LICENSE.txt": b"licence"}
+    setup.fetch_tool(root, "windows-x64", "portaudio", tmp_path / "other", tmp_path)  # its packages bring one
+    assert not list((tmp_path / "other").iterdir())

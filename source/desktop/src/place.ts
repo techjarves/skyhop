@@ -50,6 +50,13 @@ const tools = !root
     ? path.join(process.env.XDG_CACHE_HOME ?? path.join(homedir(), '.cache'), 'skyhop', 'tools')
     : path.join(root, 'runtime', system, 'tools');
 
+/**
+ * Where Electron keeps its own files, apart for each kind of computer. Its lock is a symbolic link, which exFAT and
+ * FAT32 drives can't hold on Linux: there the files stay on this computer.
+ */
+export const profile =
+  tools && process.platform === 'linux' ? path.join(path.dirname(tools), 'profile') : path.join(data, 'windows', system);
+
 export interface EngineCommand {
   file: string;
   args: string[];

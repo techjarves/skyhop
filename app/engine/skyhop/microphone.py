@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+import shutil
 import subprocess
 import sys
 
@@ -92,6 +93,8 @@ def _linux(name: str) -> tuple[str, str] | None:
     def ask(*what: str) -> str:
         return subprocess.run(["pactl", *what], capture_output=True, text=True, timeout=3, check=True).stdout
 
+    if shutil.which("pactl") is None:  # nobody else can say which one the sound server uses
+        return name, USB if "usb" in name.lower() else ""
     if name.split(":")[0].strip().lower() not in FOLLOWS:
         return name, USB if "usb" in name.lower() else ""
     return from_sources(json.loads(ask("--format=json", "list", "sources")), ask("get-default-source").strip())

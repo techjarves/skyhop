@@ -15,6 +15,8 @@ import threading
 import time
 import webbrowser
 
+from skyhop import wayland
+
 SAFE_SCHEMES = ("http://", "https://", "mailto:")
 SCHEME_RE = re.compile(r"^[a-zA-Z][a-zA-Z0-9+.-]*:")
 WINDOWS_DRIVE_RE = re.compile(r"^[a-zA-Z]:[\\/]")
@@ -55,9 +57,12 @@ class Executor:
         self.mouse_speed = mouse_speed
         self.last_pos: tuple[int, int] | None = None
         self.busy_until = 0.0
+        self.own_esc = 0.0  # when Skyhop itself last pressed Esc
         self._lock = threading.Lock()
 
     def _gui(self):
+        if wayland.running():
+            return wayland.Pointer(wayland.desktop())
         import pyautogui
 
         pyautogui.FAILSAFE = True  # slam the mouse into a corner to abort
@@ -139,7 +144,10 @@ class Executor:
     def press(self, keys: list[str]) -> None:
         with self._lock:
             self._mark(extra=0.4)
-            self._send(normalize_keys(keys))
+            keys = normalize_keys(keys)
+            if "esc" in keys:
+                self.own_esc = time.monotonic()
+            self._send(keys)
             self._mark()
 
     def _send(self, keys: list[str]) -> None:
@@ -177,7 +185,9 @@ class Executor:
             else:
                 subprocess.Popen(["open", target])
         else:
-            subprocess.Popen(["xdg-open", target])
+            from skyhop import apps_linux
+
+            apps_linux.open_target(target)
 
 
 def _own_keys():
@@ -186,6 +196,8 @@ def _own_keys():
         from skyhop import keys_mac
 
         return keys_mac
+    if wayland.running():
+        return wayland.Keys(wayland.desktop())
     if sys.platform.startswith("linux"):
         from skyhop import keys_x11
 

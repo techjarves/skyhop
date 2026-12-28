@@ -53,10 +53,13 @@ export function renderChecks(settings: Settings, ai: string, grants: PermissionS
     const fix = () => (grants.screen && grants.accessibility && !grants.restart ? openPage('privacy') : api.ui('setup:open'));
     if (grants.restart && grants.screen && grants.accessibility) parts.push(check('Restart', 'Open setup', false, fix));
     parts.push(check('Screen', word(grants.screen), grants.screen, fix));
-    parts.push(check('Control', word(grants.accessibility), grants.accessibility, fix));
+    if (grants.shortcut === undefined) parts.push(check('Control', word(grants.accessibility), grants.accessibility, fix));
+    else parts.push(check('Shortcut', word(grants.shortcut), grants.shortcut, () => api.ui('setup:open')));
   }
   parts.push(
-    check('Microphone', !config.voice ? 'Off' : listening ? (through?.name ?? 'Listening') : 'Muted', config.voice && listening, () => openPage('voice')),
+    check('Microphone', !config.voice ? 'Off' : listening ? (through?.name ?? 'Listening') : 'Muted', config.voice && listening, () =>
+      openPage('voice'),
+    ),
   );
   const issue = locked
     ? 'Unlock Skyhop'
@@ -152,10 +155,7 @@ function renderHistory(): void {
   const previous = list.querySelector<HTMLDetailsElement>('.past[open]');
   const rows = tasks.filter(
     (task) =>
-      !query ||
-      task.title.toLocaleLowerCase().includes(query) ||
-      task.answer?.toLocaleLowerCase().includes(query) ||
-      inSteps(task, query),
+      !query || task.title.toLocaleLowerCase().includes(query) || task.answer?.toLocaleLowerCase().includes(query) || inSteps(task, query),
   );
   search.hidden = !tasks.length;
   if (!tasks.length) search.value = '';

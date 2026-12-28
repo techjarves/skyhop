@@ -35,6 +35,8 @@ source/src/skyhop/
   speech.py     captions said out loud, with the optional speak extra
   parakeet.py   on-device speech-to-text
   elements.py   the controls on screen: what is listed, and the Windows reader (UI Automation)
+  apps_linux.py              finds and starts Linux apps by name, from their desktop entries
+  wayland.py                 the picture, pointer, keys and shortcut on a Wayland desktop, through its portal
   elements_mac.py, elements_linux.py   the same list on a Mac (Accessibility) and on Linux (AT-SPI)
 source/desktop/src/
   main.ts       windows (bar, overlay, settings, beacon), tray, engine process

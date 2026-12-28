@@ -29,7 +29,7 @@ from dataclasses import dataclass, field
 from urllib.parse import urlparse
 from typing import Any, Callable
 
-from skyhop import __version__, apps_seen, commands, heard, secrets, wake
+from skyhop import __version__, apps_seen, commands, heard, secrets, wake, wayland
 from skyhop.agent import OUT_OF_STEPS
 from skyhop.apps import OPEN_RE
 from skyhop.brains import Brain, small
@@ -208,6 +208,7 @@ class Engine:
     make_agent: Callable[["Engine"], Any]  # builds an Agent wired to this engine
     save: Callable[[Config], Any] = save_config
     on_saved: Callable[[Config], Any] = lambda cfg: None  # e.g. re-register the hotkey
+    allow_shortcut: Callable[[], bool] = lambda: False  # have a Wayland desktop ask about it
     quick: Callable[[str], str | None] = lambda text: None  # answers simple commands without the model
     recorder: Any = None  # voice.Recorder, or None when there is no microphone support
     speaker: Any = None  # speech.Speaker, or None when the speak extra is not installed
@@ -325,6 +326,21 @@ class Engine:
         self.save(self.cfg)
         self._say_listening()
         return {"theme": self.cfg.theme, "onboarded": self.cfg.onboarded}
+
+    def access(self, _msg: dict) -> dict:
+        """What a Wayland desktop lets Skyhop do. Elsewhere on Linux it needs no permission."""
+        if not wayland.running():
+            return {"needed": False, "screen": True, "shortcut": True, "problem": ""}
+        return {"needed": True, "screen": wayland.allowed(), "shortcut": wayland.shortcut_allowed(self.cfg.hotkey), "problem": ""}
+
+    def ask_screen(self, msg: dict) -> dict:
+        problem = wayland.ask(str(msg.get("parent") or "")) if wayland.running() else ""
+        return {**self.access({}), "problem": problem}
+
+    def ask_shortcut(self, _msg: dict) -> dict:
+        if not wayland.running() or wayland.shortcut_allowed(self.cfg.hotkey) or self.allow_shortcut():
+            return self.access({})
+        return {**self.access({}), "problem": "The shortcut was not added. You can also open Skyhop from the dock or its tray icon."}
 
     def enable_voice(self, msg: dict) -> dict:
         """Turn voice on, fetching what it needs the first time, or close the microphone and turn it off."""
@@ -1074,6 +1090,9 @@ COMMANDS: dict[str, Callable[[Engine, dict], Any]] = {
     "keys.protect": Engine.protect_keys,
     "provider.check": Engine.check_provider,
     "voice.enable": Engine.enable_voice,
+    "access.get": Engine.access,
+    "access.screen": Engine.ask_screen,
+    "access.shortcut": Engine.ask_shortcut,
     "plan.status": Engine.plan_status,
     "plan.install": Engine.plan_install,
     "plan.login": Engine.plan_login,
@@ -1094,7 +1113,7 @@ COMMANDS: dict[str, Callable[[Engine, dict], Any]] = {
     "voice.hush": Engine.hush,
 }
 
-SLOW = {"voice.enable", "ai.try", "provider.check", "models.list", "plan.status", "plan.install", "plan.login", "keys.unlock", "keys.protect"}
+SLOW = {"access.screen", "access.shortcut", "voice.enable", "ai.try", "provider.check", "models.list", "plan.status", "plan.install", "plan.login", "keys.unlock", "keys.protect"}
 
 
 def _voice_folder() -> str | None:
@@ -1106,6 +1125,10 @@ def use_voice_packages() -> None:
     folder = _voice_folder()
     if folder and os.path.isdir(folder) and folder not in sys.path:
         sys.path.append(folder)  # after the bundled packages, so it can't replace any of them
+    if folder:
+        from skyhop import voice
+
+        voice.use_portaudio(folder)
 
 
 def voice_ready() -> bool:
@@ -1119,10 +1142,15 @@ def fetch_voice(on_bytes: Callable[[int, int], None] = lambda done, total: None)
     from skyhop import parakeet, plan, voice
 
     use_voice_packages()
+    if voice.lacks_portaudio():
+        plan.fetch("portaudio", _voice_folder())
+        use_voice_packages()
     if not (voice.available() and parakeet.runtime_available()):
         plan.fetch("voice", _voice_folder())
         use_voice_packages()
         importlib.invalidate_caches()
+    if voice.lacks_portaudio():
+        raise RuntimeError("The sound library (PortAudio) could not be loaded on this computer")
     if not parakeet.installed():
         parakeet.install(on_bytes=on_bytes)
 
@@ -1318,8 +1346,17 @@ def serve() -> int:
     engine.repeats = lambda text: recall.repeats(text, time.monotonic())
     engine.speaker = make_speaker(cfg)
     use_voice_packages()
-    if cfg.voice and voice_ready():
-        threading.Thread(target=_quietly, args=(lambda: (_wire_voice(engine), engine.listen()),), daemon=True).start()
+    if cfg.voice:
+        def start_voice() -> None:
+            from skyhop import parakeet, voice
+
+            if voice.lacks_portaudio() and parakeet.installed():  # set up on a computer that had it, or before Skyhop brought it
+                fetch_voice()
+            if voice_ready():
+                _wire_voice(engine)
+                engine.listen()
+
+        threading.Thread(target=_quietly, args=(start_voice,), daemon=True).start()
 
     def on_hotkey() -> None:
         if engine.running:
@@ -1364,8 +1401,13 @@ def serve() -> int:
             monitor.stop()
             monitor.hotkey = saved.hotkey
             monitor.start()
+            if wayland.running() and not wayland.shortcut_allowed(saved.hotkey):
+                threading.Thread(target=monitor.allow_shortcut, daemon=True).start()
 
+    engine.allow_shortcut = monitor.allow_shortcut
     engine.on_saved = on_saved
+    if wayland.running():
+        wayland.desktop().on_end = lambda: engine.stop({"why": "You stopped sharing the screen"})
     monitor.start()
     see_through = ctx.see_through()
     emit({"type": "ready", **engine.hello({}), "see_through": see_through})

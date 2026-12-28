@@ -11,6 +11,12 @@ test('a first start on a Mac shows every step, elsewhere no permissions', () => 
   assert.deepEqual(stepsFor(first, none), ['model', 'tour', 'voice', 'try']);
 });
 
+test('a Linux desktop that asks gets the step too', () => {
+  const first = { locked: false, config: { onboarded: false, voice: false } };
+  const asks = { needed: true, screen: false, accessibility: false, restart: false, shortcut: false };
+  assert.deepEqual(stepsFor(first, asks), ['model', 'permissions', 'tour', 'voice', 'try']);
+});
+
 test('voice is not offered again once it is on', () => {
   assert.deepEqual(stepsFor({ locked: false, config: { onboarded: true, voice: true } }, none), ['model', 'tour', 'try']);
 });

@@ -46,7 +46,7 @@ you want it to. Everything it needs sits in one folder, so you can carry it on a
 |---|---|
 | **Windows** 10 or 11, 64-bit | Double-click `windows.bat` |
 | **macOS** on Apple chips (M1 or newer) | Open Terminal, type `bash` and a space, drag `mac.sh` in, press Enter |
-| **Linux** x64 with X11 | Run `bash linux.sh` |
+| **Linux** x64 with GNOME, KDE Plasma or any X11 desktop | Run `bash linux.sh` |
 
 There is nothing else to install. The first start on each kind of system downloads about 280 MB and takes a few minutes. After that it opens in seconds.
 Allow about 1.5 GB of space for each system.
@@ -85,7 +85,9 @@ Skyhop is young. Watch it work, and don't leave it alone with anything important
 
 - The AI can misread a screen, and the rules that ask first can miss a risky step.
 - Setup doesn't work on Macs with an Intel processor yet.
-- On Linux it needs X11. It can't see or control Wayland apps.
+- On Linux with Wayland it works on GNOME and KDE Plasma, which ask you once to share the screen and allow remote interaction.
+  Other Wayland desktops, such as Sway or Hyprland, need an X11 session. It works from pictures alone in Wayland apps, and it
+  stops while a password manager is open, because it can't hide only that window.
 - The Windows version passes most automated tests but has had little use on real PCs.
 - macOS asks for Screen Recording and Accessibility on each Mac, and again after an update.
 
@@ -95,6 +97,7 @@ Skyhop is young. Watch it work, and don't leave it alone with anything important
 
 - Quit Skyhop from its icon in the menu bar or taskbar before you unplug the drive.
 - Downloads stay in `runtime/<system>/downloads` so an update can use them again. Delete that folder to free about 270 MB.
+- On Linux, `linux.sh` offers to install system libraries it needs and doesn't find. Sound needs none: Skyhop brings its own.
 - `bash linux.sh --remove` clears Skyhop's files from a Linux computer.
 - `SKYHOP_TERMINAL=1` keeps setup in the terminal.
 

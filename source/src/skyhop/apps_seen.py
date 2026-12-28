@@ -170,6 +170,14 @@ def secret_areas(seen: list[Seen]) -> list[tuple[Rect, bool]]:
 
 def prompt_at(x: int, y: int) -> bool:
     """Whether the system asks for a permission or a password at that point."""
+    from skyhop import wayland
+
+    if wayland.running():  # nobody says where a window is there: one that asks counts wherever it is
+        try:
+            return any(app.showing and PROMPTS.search(app.name) for app in wayland.apps())
+        except Exception:
+            log.warning("could not tell whether the system asks something", exc_info=True)
+            return True
     for w in windows():
         if w.rect[0] <= x < w.rect[2] and w.rect[1] <= y < w.rect[3]:
             if PROMPTS.search(w.app):
@@ -199,13 +207,16 @@ def front(reader=None) -> str:
             pid = ctypes.c_ulong()
             ctypes.windll.user32.GetWindowThreadProcessId(ctypes.windll.user32.GetForegroundWindow(), ctypes.byref(pid))
             return _program(pid.value)
+        from skyhop import wayland
+
         from Xlib import X, display
 
         d = display.Display()
         try:
             active = d.screen().root.get_full_property(d.intern_atom("_NET_ACTIVE_WINDOW"), X.AnyPropertyType)
-            window = d.create_resource_object("window", int(active.value[0]))
-            return " ".join(window.get_wm_class() or ()).lower()
+            window = d.create_resource_object("window", int(active.value[0])) if active and active.value[0] else None
+            app = " ".join(window.get_wm_class() or ()).lower() if window is not None else ""
+            return app or (wayland.front_app() if wayland.running() else "")  # the X server doesn't know the Wayland ones
         finally:
             d.close()
     except Exception:

@@ -15,6 +15,9 @@ NODE = "https://nodejs.org/dist/v26.15.1/node-v26.15.1-{}"
 DUGITE = "https://github.com/desktop/dugite-native/releases/download/v2.56.1-1/dugite-native-v2.56.1-43cd244-{}.tar.gz"
 MINGIT = "https://github.com/git-for-windows/git/releases/download/v2.56.1.windows.2/MinGit-2.56.1.2-{}.zip"
 CODEX = "https://github.com/openai/codex/releases/download/rust-v0.180.0/codex-{}"
+# For the microphone, where the computer has none of its own. This build needs only ALSA and an old C library; the
+# newer ones are .conda files, which the bundled Python can't unpack.
+PORTAUDIO = "https://conda.anaconda.org/conda-forge/linux-64/portaudio-19.6.0-{}.tar.bz2"
 PYTHON = ("https://github.com/astral-sh/python-build-standalone/releases/download/20261215/"
           "cpython-3.12.16%2B20261215-{}-install_only_stripped.tar.gz")
 
@@ -39,6 +42,7 @@ PARTS = {
         "node": (NODE, "linux-x64.tar.gz", "1866b4e5a0116e006cdffd40c32980429760613406df18fa5e8900efd0a662cd"),
         "git": (DUGITE, "ubuntu-x64", "ec5d29407d0cf0a0cbd00bbd89b79a91a8213c03581893fcc5e3709387c9ca19"),
         "codex": (CODEX, "x86_64-unknown-linux-musl.tar.gz", "5e71d014a798f154f0bf569f7b3b580b6506ddc3981fadbe8c7947c9bb8ea008"),
+        "portaudio": (PORTAUDIO, "h583fa2b_7", "4de3bbe980d9a8d27e13619d0c24daa3d947c317ae15d0e82c4d9cd129412e1e"),
         "python": (PYTHON, "x86_64-unknown-linux-gnu", "482ab7e324d42b0701f9ae88a8a86e9591b84a9a89d69e91d760796474609aad"),
     },
     "windows-x64": {
@@ -49,7 +53,7 @@ PARTS = {
         "python": (PYTHON, "x86_64-pc-windows-msvc", "51ce1061f62891598a63d3adefd55d4e6381ac82f2d2dbc7fe352511789831da"),
     },
 }
-LABELS = {"electron": "Electron", "node": "Node.js", "git": "Git", "codex": "ChatGPT connection (Codex)"}
+LABELS = {"electron": "Electron", "node": "Node.js", "git": "Git", "codex": "ChatGPT connection (Codex)", "portaudio": "PortAudio"}
 
 
 def size(url: str) -> int:
@@ -71,7 +75,7 @@ def main() -> None:
             if name == "node":
                 entry["strip"] = 1  # its files sit inside one folder
             systems[system][name] = entry
-        total = sum(p["size"] for n, p in systems[system].items() if n != "codex") + int(python[-1].split("\t")[3])
+        total = sum(p["size"] for n, p in systems[system].items() if n not in ("codex", "portaudio")) + int(python[-1].split("\t")[3])
         print(f"{system}: {total / 1e6:.0f} MB to download")
     (SETUP / "manifest.json").write_text(json.dumps({"version": VERSION, "systems": systems}, indent=2) + "\n")
     (SETUP / "python.tsv").write_text("".join(python))

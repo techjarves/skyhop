@@ -79,6 +79,7 @@ let voice: Voice = 'offer';
 let voiceProblem = '';
 let voiceAt = { done: 0, total: 0 };
 let heardAt: { at: number; done: number }[] = []; // the last few seconds of the download, for its speed
+let waiting: 'screen' | 'shortcut' | '' = ''; // the desktop's question that is open now
 let asked = false; // a settings page was opened from here
 
 function say(text: string, tone: 'error' | '' = ''): void {
@@ -129,18 +130,24 @@ function render(): void {
   if (step === 'voice') renderVoice();
   renderScene();
   if (step === 'permissions') {
-    if (!busy && message.dataset.tone !== 'error') say(grants.screen && grants.accessibility ? '' : 'Allow both to continue.');
-    for (const name of ['screen', 'accessibility'] as const) {
-      const row = $(`[data-grant="${name}"]`);
-      row.toggleAttribute('data-on', grants[name]);
+    const system = grants.shortcut === undefined ? 'mac' : 'wayland';
+    for (const part of document.querySelectorAll<HTMLElement>('[data-system]')) part.hidden = part.dataset.system !== system;
+    if (!busy && !waiting && message.dataset.tone !== 'error')
+      say(
+        grants.screen && grants.accessibility ? '' : system === 'mac' ? 'Allow both to continue.' : 'Allow screen and control to continue.',
+      );
+    for (const name of system === 'mac' ? (['screen', 'accessibility'] as const) : (['screen', 'shortcut'] as const)) {
+      const on = Boolean(grants[name]);
+      const row = $(`[data-system="${system}"] [data-grant="${name}"]`);
+      row.toggleAttribute('data-on', on);
       const button = row.querySelector('button')!;
-      button.textContent = grants[name] ? 'On' : 'Allow';
-      button.disabled = grants[name];
+      button.textContent = on ? 'On' : waiting === name ? 'Waiting…' : 'Allow';
+      button.disabled = on || Boolean(waiting);
       // One thing to do next: only the first button still to press stands out.
-      button.classList.toggle('btn--primary', !grants[name] && (name === 'screen' || grants.screen));
+      button.classList.toggle('btn--primary', !on && (name === 'screen' || grants.screen));
     }
     $('#restart').hidden = !grants.restart;
-    $('#stuck').hidden = !asked || (grants.screen && grants.accessibility);
+    $('#stuck').hidden = system !== 'mac' || !asked || (grants.screen && grants.accessibility);
   }
 }
 
@@ -239,8 +246,8 @@ function drawTips(keys: string): void {
 /** The small desktop beside the page: it can see and click only once Skyhop really can. */
 function renderScene(): void {
   const scene = $('.scene');
-  const waiting = step === 'permissions';
-  const sees = step !== 'unlock' && (!waiting || grants.screen);
+  const asking = step === 'permissions';
+  const sees = step !== 'unlock' && (!asking || grants.screen);
   const acts =
     step === 'voice'
       ? 'voice'
@@ -248,7 +255,7 @@ function renderScene(): void {
         ? tips[tip].id
         : step === 'try'
           ? 'clock'
-          : sees && (!waiting || grants.accessibility)
+          : sees && (!asking || grants.accessibility)
             ? 'work'
             : 'none';
   scene.toggleAttribute('data-sees', sees);
@@ -382,6 +389,24 @@ async function forward(): Promise<void> {
   else await work('', finish);
 }
 
+/** Has a Linux desktop ask now. The answer comes when the user has given it, which can take minutes. */
+async function ask(name: 'screen' | 'shortcut'): Promise<void> {
+  if (waiting) return;
+  waiting = name;
+  say('Answer the question from your desktop. It may be behind this window.');
+  render();
+  let problem = '';
+  try {
+    grants = (await api.host(`permissions.ask.${name}`)) as PermissionState;
+    problem = grants.problem ?? '';
+  } catch (error) {
+    problem = plain(error);
+  }
+  waiting = '';
+  if (step === 'permissions') say(problem, problem ? 'error' : '');
+  render();
+}
+
 document.addEventListener('click', (event) => {
   const action = (event.target as HTMLElement).closest<HTMLElement>('[data-action]')?.dataset.action;
   if (action === 'next') void forward();
@@ -390,7 +415,9 @@ document.addEventListener('click', (event) => {
     asked = true;
     render();
   }
-  if (action === 'ask-screen') void api.host('permissions.ask.screen');
+  if (action === 'ask-screen' && grants.shortcut !== undefined) void ask('screen');
+  else if (action === 'ask-screen') void api.host('permissions.ask.screen');
+  if (action === 'ask-shortcut') void ask('shortcut');
   if (action === 'ask-accessibility') void api.host('permissions.ask.accessibility');
   if (action === 'voice') void getVoice();
   if (action === 'fetch') void fetchModels();
@@ -465,14 +492,15 @@ async function start(): Promise<void> {
   );
   if (settings.ready || settings.locked) chosen = CHOICES.some(([id]) => id === settings.config.provider) ? settings.config.provider : '';
   drawTips(keyWords(settings.hotkey, mac));
+  $('#grant_keys').textContent = keyWords(settings.hotkey, mac);
   steps = stepsFor(settings, grants);
   draw();
   if (chosen) choose(chosen);
-  // Coming back from the restart that macOS asks for: carry on where the user was.
+  // Coming back from the restart that macOS asks for, or from Home because something is not allowed: go straight there.
   show(
     settings.locked
       ? 'unlock'
-      : settings.ready && !settings.config.onboarded && grants.needed && steps.includes('permissions')
+      : settings.ready && (!settings.config.onboarded || !grants.screen || grants.shortcut === false) && steps.includes('permissions')
         ? 'permissions'
         : steps[0],
   );

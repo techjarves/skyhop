@@ -13,7 +13,7 @@ interface Pending {
 
 const REQUEST_TIMEOUT_MS = 45_000;
 // These wait for a download, a slow model, the user signing in, or the engine's first start from a slow drive.
-const LONG_TIMEOUT_MS: Record<string, number> = { 'settings.get': 180_000, 'provider.check': 180_000, 'plan.install': 1_800_000, 'plan.login': 330_000, 'voice.enable': 3_600_000 };
+const LONG_TIMEOUT_MS: Record<string, number> = { 'settings.get': 180_000, 'provider.check': 180_000, 'plan.install': 1_800_000, 'plan.login': 330_000, 'voice.enable': 3_600_000, 'access.screen': 180_000, 'access.shortcut': 180_000 };
 const MAX_RESTART_DELAY_MS = 10_000;
 
 export class Engine extends EventEmitter<{ event: [EngineEvent] }> {

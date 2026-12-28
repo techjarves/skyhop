@@ -4,7 +4,8 @@ The Linux counterpart of the Windows reader in elements.py and the Mac one in el
 numbered list, from the window the user is working in and any open menu. Everything read becomes an
 elements.Node, so the rules about what is listed are shared.
 
-X11 only, like the rest of Skyhop on Linux: a Wayland app does not know where on the screen it is.
+X11 windows only, also on a Wayland desktop: a Wayland app does not know where on the screen it is, so there the
+model works from the picture alone.
 
 The bus answers one question per message, so questions are sent many at a time: a window takes two rounds for
 each level of its tree, however wide the level is.
@@ -23,7 +24,7 @@ import time
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 
-from skyhop import elements
+from skyhop import elements, wayland
 from skyhop.elements import MAX_DEPTH, MAX_WORDS, Element, Node, Page, NoKeyboard, Stale
 from skyhop.elements_mac import _overlap
 
@@ -172,7 +173,10 @@ class Screen:
         from Xlib import X
         from Xlib.error import XError
 
-        order = [*self._property(self.root, "_NET_ACTIVE_WINDOW"), *reversed(self._property(self.root, "_NET_CLIENT_LIST_STACKING"))]
+        active, stack = self._property(self.root, "_NET_ACTIVE_WINDOW"), self._property(self.root, "_NET_CLIENT_LIST_STACKING")
+        if wayland.running() and not set(active) & set(stack):  # a Wayland window is in front of all of these
+            return
+        order = [*active, *reversed(stack)]
         skip = {self.display.intern_atom(f"_NET_WM_WINDOW_TYPE_{kind}") for kind in ("DOCK", "DESKTOP", "NOTIFICATION")}
         floats = self.display.intern_atom("_NET_WM_STATE_ABOVE")
         for xid in dict.fromkeys(int(x) for x in order if x):

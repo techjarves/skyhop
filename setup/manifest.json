@@ -80,6 +80,12 @@
         "url": "https://github.com/openai/codex/releases/download/rust-v0.180.0/codex-x86_64-unknown-linux-musl.tar.gz",
         "sha256": "5e71d014a798f154f0bf569f7b3b580b6506ddc3981fadbe8c7947c9bb8ea008",
         "size": 127284127
+      },
+      "portaudio": {
+        "label": "PortAudio",
+        "url": "https://conda.anaconda.org/conda-forge/linux-64/portaudio-19.6.0-h583fa2b_7.tar.bz2",
+        "sha256": "4de3bbe980d9a8d27e13619d0c24daa3d947c317ae15d0e82c4d9cd129412e1e",
+        "size": 135170
       }
     },
     "windows-x64": {

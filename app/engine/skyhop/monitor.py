@@ -12,7 +12,10 @@ import time
 from contextlib import contextmanager
 from typing import Callable, Iterator
 
+from skyhop import wayland
+
 ESC_WINDOW = 1.0  # seconds between the two Esc presses
+OWN_ESC = 0.3  # seconds; an Esc this soon after Skyhop pressed it is Skyhop's
 MOUSE_SLACK = 40  # pixels the cursor may drift before it counts as the user's
 RESUME_AFTER = 1.5  # seconds of quiet before the agent carries on
 
@@ -39,6 +42,7 @@ class InputMonitor:
         self._hotkey = None
         self._kb = None
         self._mouse = None
+        self._watcher = None
 
     def start(self) -> None:
         from pynput import keyboard, mouse
@@ -53,15 +57,30 @@ class InputMonitor:
         self._kb.daemon = True
         self._kb.start()
 
+        if wayland.running():  # the listeners only hear what goes to X11 apps
+            self._watcher = wayland.Watcher(self.hotkey, self.executor, self.on_hotkey, self._on_user, lambda: self.armed)
+            self._watcher.start()
+
         if self.mouse_interrupt:
             self._mouse = mouse.Listener(on_move=self._on_move, on_click=self._on_click)
             self._mouse.daemon = True
             self._mouse.start()
 
+    def allow_shortcut(self) -> bool:
+        """Have a Wayland desktop ask the user about the shortcut."""
+        return self._watcher is not None and self._watcher.allow()
+
     def stop(self) -> None:
         for listener in (self._kb, self._mouse):
             if listener is not None:
                 listener.stop()
+        if self._watcher is not None:
+            self._watcher.stop()
+            self._watcher = None
+
+    def _on_user(self) -> None:
+        if self.mouse_interrupt and self._is_user(False):
+            self.on_takeover(RESUME_AFTER)
 
     def arm(self) -> None:
         """Start watching for the user (a task is running)."""
@@ -96,6 +115,8 @@ class InputMonitor:
             return
         if getattr(key, "name", None) == "esc":
             now = time.monotonic()
+            if now - getattr(self.executor, "own_esc", 0.0) < OWN_ESC:  # Wayland doesn't mark Skyhop's keys as such
+                return
             if self.armed and now - self._last_esc < ESC_WINDOW:
                 self.on_stop("Esc pressed twice")
             self._last_esc = now

@@ -304,7 +304,27 @@ def build(root: Path, system: str, stage: Path, cache: Path, report: Report = qu
             os.replace(fresh, image)
 
 
-def fetch_voice(root: Path, system: str, target: Path) -> None:
+def fetch_portaudio(root: Path, system: str, folder: Path, cache: Path) -> None:
+    """The library sounddevice opens the microphone with. Its packages for Windows and macOS bring it along; on Linux it
+    expects the computer to have it, and most don't. Goes to <folder>/portaudio, and is used only where there is no other."""
+    part = json.loads((root / "setup" / "manifest.json").read_text(encoding="utf-8"))["systems"][system].get("portaudio")
+    if part is None:
+        return
+    archive = download(part, cache)
+    fresh, final = folder / "portaudio-new", folder / "portaudio"
+    shutil.rmtree(fresh, ignore_errors=True)
+    unpack(archive, fresh / "all")
+    library = next((p for p in sorted((fresh / "all" / "lib").glob("libportaudio.so.*")) if p.is_file() and not p.is_symlink()), None)
+    if library is None:
+        raise SetupError(f"The {part['label']} download has an unexpected layout")
+    os.replace(library, fresh / "libportaudio.so.2")
+    os.replace(fresh / "all" / "info" / "licenses" / "LICENSE.txt", fresh / "LICENSE.txt")
+    shutil.rmtree(fresh / "all")
+    shutil.rmtree(final, ignore_errors=True)
+    os.replace(fresh, final)
+
+
+def fetch_voice(root: Path, system: str, target: Path, cache: Path) -> None:
     """The packages for voice, next to the runtime rather than in it: that is read-only by now."""
     need_space(root, int(1.5 * GB), "on the Skyhop drive")
     fresh = target.with_name(target.name + "-new")
@@ -315,6 +335,7 @@ def fetch_voice(root: Path, system: str, target: Path) -> None:
                           capture_output=True, text=True, encoding="utf-8", errors="replace")
     if done.returncode:
         raise SetupError("Could not download the voice packages:\n" + done.stderr[-1500:])
+    fetch_portaudio(root, system, fresh, cache)
     shutil.rmtree(target, ignore_errors=True)
     os.replace(fresh, target)
 
@@ -322,7 +343,11 @@ def fetch_voice(root: Path, system: str, target: Path) -> None:
 def fetch_tool(root: Path, system: str, tool: str, target: Path, cache: Path) -> None:
     if tool == "voice":
         target.parent.mkdir(parents=True, exist_ok=True)
-        fetch_voice(root, system, target)
+        fetch_voice(root, system, target, cache)
+        return
+    if tool == "portaudio":  # for voice packages from before Skyhop brought it along
+        target.mkdir(parents=True, exist_ok=True)
+        fetch_portaudio(root, system, target, cache)
         return
     manifest = json.loads((root / "setup" / "manifest.json").read_text(encoding="utf-8"))
     part = manifest["systems"][system][tool]

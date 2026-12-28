@@ -113,6 +113,12 @@ def no_keychain(monkeypatch, tmp_path):
     return store
 
 
+@pytest.fixture(autouse=True)
+def not_on_wayland(monkeypatch):
+    """The tests are about X11 unless they say otherwise, whatever desktop they run on."""
+    monkeypatch.setattr("skyhop.wayland.running", lambda: False)
+
+
 @pytest.fixture
 def executor():
     return FakeExecutor()

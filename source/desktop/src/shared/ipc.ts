@@ -58,7 +58,13 @@ export const UI_ACTIONS = [
   'beacon:hide',
   'overlay:landing',
 ] as const;
-export const HOST_REQUESTS = ['permissions.get', 'permissions.ask.screen', 'permissions.ask.accessibility', 'app.restart'] as const;
+export const HOST_REQUESTS = [
+  'permissions.get',
+  'permissions.ask.screen',
+  'permissions.ask.accessibility',
+  'permissions.ask.shortcut',
+  'app.restart',
+] as const;
 export const BAR_MODES = ['idle', 'working', 'confirm', 'done'] as const;
 
 export type EngineRequest = (typeof ENGINE_REQUESTS)[number];
@@ -147,6 +153,8 @@ export interface PermissionState {
   screen: boolean;
   accessibility: boolean;
   restart: boolean;
+  shortcut?: boolean; // only on a Linux desktop that asks about it (Wayland)
+  problem?: string; // why the last question did not end in a yes
 }
 
 export interface PlanStatus {

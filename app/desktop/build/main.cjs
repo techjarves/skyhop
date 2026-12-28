@@ -157,7 +157,9 @@ var LONG_TIMEOUT_MS = {
 	"provider.check": 18e4,
 	"plan.install": 18e5,
 	"plan.login": 33e4,
-	"voice.enable": 36e5
+	"voice.enable": 36e5,
+	"access.screen": 18e4,
+	"access.shortcut": 18e4
 };
 var MAX_RESTART_DELAY_MS = 1e4;
 var Engine = class extends node_events.EventEmitter {
@@ -311,6 +313,11 @@ var system = windows ? "windows-x64" : mac$1 ? `macos-${process.arch === "arm64"
 var data = root ? node_path.default.join(root, "data") : process.env.SKYHOP_HOME ?? node_path.default.join((0, node_os.homedir)(), ".skyhop");
 /** Downloaded programs. On Linux they stay on this computer: USB drives there often can't run programs. */
 var tools = !root ? void 0 : process.platform === "linux" ? node_path.default.join(process.env.XDG_CACHE_HOME ?? node_path.default.join((0, node_os.homedir)(), ".cache"), "skyhop", "tools") : node_path.default.join(root, "runtime", system, "tools");
+/**
+* Where Electron keeps its own files, apart for each kind of computer. Its lock is a symbolic link, which exFAT and
+* FAT32 drives can't hold on Linux: there the files stay on this computer.
+*/
+var profile = tools && process.platform === "linux" ? node_path.default.join(node_path.default.dirname(tools), "profile") : node_path.default.join(data, "windows", system);
 function engineCommand() {
 	const env = {
 		...process.env,
@@ -653,6 +660,7 @@ var HOST_REQUESTS = [
 	"permissions.get",
 	"permissions.ask.screen",
 	"permissions.ask.accessibility",
+	"permissions.ask.shortcut",
 	"app.restart"
 ];
 var BAR_MODES = [
@@ -663,8 +671,10 @@ var BAR_MODES = [
 ];
 var includes = (list, value) => typeof value === "string" && list.includes(value);
 // src/main.ts
-var profile = node_path.default.join(data, "windows", system);
-(0, node_fs.mkdirSync)(profile, { recursive: true });
+(0, node_fs.mkdirSync)(profile, {
+	recursive: true,
+	mode: 448
+});
 electron.app.setPath("userData", profile);
 electron.app.setPath("sessionData", profile);
 electron.app.setAppLogsPath(node_path.default.join(data, "logs"));
@@ -1311,7 +1321,7 @@ function toggleBar() {
 function dockClicked() {
 	if (setup || stage !== "ready") return setupFirst();
 	if (!(barMode === "confirm" || !bar?.isVisible() || Boolean(barLeaving)) || barMode === "working") return toggleBar();
-	if (settings || !electron.app.isActive()) {
+	if (process.platform !== "darwin" || settings || !electron.app.isActive()) {
 		rise();
 		return toggleBar();
 	}
@@ -1604,6 +1614,22 @@ function openSetup() {
 		if (!bar?.isVisible() && !settings && !quitting) stepBack();
 	});
 }
+/** A Wayland desktop asks its own questions, about the screen and the shortcut. The engine puts them, and knows the answers. */
+async function linuxAccess(type) {
+	const parent = setup ? `x11:${setup.getNativeWindowHandle().readUInt32LE(0).toString(16)}` : "";
+	const request = type === "permissions.ask.screen" ? "access.screen" : type === "permissions.ask.shortcut" ? "access.shortcut" : "access.get";
+	const { needed, screen, shortcut, problem } = await engine.request(request, { parent });
+	return {
+		needed,
+		screen,
+		accessibility: screen,
+		restart: false,
+		...needed ? {
+			shortcut,
+			problem
+		} : {}
+	};
+}
 /** Opens System Settings with a small panel beside it that holds Skyhop's icon, ready to drag into the list. */
 async function guideTo(name) {
 	await askFor(name);
@@ -1762,6 +1788,7 @@ function listen() {
 	});
 	electron.ipcMain.handle(CHANNELS.host, async (event, type) => {
 		if (!fromApp(event) || !includes(HOST_REQUESTS, type)) throw new Error("not allowed");
+		if (process.platform === "linux" && type !== "app.restart") return linuxAccess(type);
 		if (type === "permissions.ask.screen") await guideTo("screen");
 		if (type === "permissions.ask.accessibility") await guideTo("accessibility");
 		if (type === "app.restart") restart();

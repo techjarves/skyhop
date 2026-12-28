@@ -11,6 +11,7 @@ from __future__ import annotations
 import io
 import logging
 import os
+import sys
 import threading
 import time
 import wave
@@ -35,6 +36,42 @@ LOCAL_MODEL = "base.en"  # tiny.en heard "Open Chrome" as "Open Curl"; base.en g
 
 # Held while Skyhop talks. Restarting the sound system under an open stream crashes the process.
 PLAYING = threading.Lock()
+
+
+def use_portaudio(folder: str) -> None:
+    """Let sounddevice find Skyhop's own PortAudio on a Linux computer that has none."""
+    library = os.path.join(folder, "portaudio", "libportaudio.so.2")
+    if not sys.platform.startswith("linux") or "sounddevice" in sys.modules or not os.path.isfile(library):
+        return
+    from ctypes import util
+
+    if util.find_library("portaudio") is not None:
+        return
+    find = util.find_library
+
+    def found(name: str) -> str | None:
+        return library if name == "portaudio" else find(name)
+
+    util.find_library = found
+    try:
+        import sounddevice  # noqa: F401
+    except Exception:
+        logging.getLogger(__name__).warning("Skyhop's own sound library does not work here", exc_info=True)
+    finally:
+        util.find_library = find
+
+
+def lacks_portaudio() -> bool:
+    """Whether that library is all that is missing."""
+    if not sys.platform.startswith("linux"):
+        return False
+    try:
+        import sounddevice  # noqa: F401
+    except OSError:
+        return True
+    except Exception:
+        return False
+    return False
 
 
 def available() -> bool:

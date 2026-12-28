@@ -13,7 +13,7 @@ from dataclasses import dataclass
 
 from PIL import Image, ImageChops, ImageDraw
 
-from skyhop import apps_seen
+from skyhop import apps_seen, wayland
 
 JPEG_QUALITY = 70
 VISIBLE = 24  # a pixel brighter or darker than this, 0..255, has changed
@@ -106,6 +106,8 @@ def _primary(sct) -> dict:
 
 def primary_display() -> tuple[int, int, int, int]:
     """Left, top, right and bottom of the display `capture` shows."""
+    if wayland.running() and (area := wayland.desktop().area) is not None:
+        return area.rect
     with _mss() as sct:
         mon = _primary(sct)
     return mon["left"], mon["top"], mon["left"] + mon["width"], mon["top"] + mon["height"]
@@ -126,13 +128,22 @@ def cover(image: Image.Image, areas: list, left: int, top: int, scale: float) ->
 
 
 def capture(max_width: int = 1280, grid: bool = True, hide_secrets: bool = True) -> Screenshot:
-    with _mss() as sct:
-        mon = _primary(sct)
-        raw = sct.grab(mon)
-    image = Image.frombytes("RGB", raw.size, raw.bgra, "raw", "BGRX")
+    if wayland.running():
+        image, (left, top, right, _) = wayland.desktop().picture()
+        if hide_secrets and wayland.passwords_showing(apps_seen.SECRETS):  # asked after the picture: one that opened just now counts
+            raise wayland.PasswordsOpen()
+        width = right - left
+    else:
+        with _mss() as sct:
+            mon = _primary(sct)
+            raw = sct.grab(mon)
+        image, left, top, width = Image.frombytes("RGB", raw.size, raw.bgra, "raw", "BGRX"), mon["left"], mon["top"], mon["width"]
     if hide_secrets:
-        image = cover(image, apps_seen.secret_areas(apps_seen.windows()), mon["left"], mon["top"], raw.size[0] / mon["width"])
-    shot = fit(image, max_width, mon["left"], mon["top"])
+        image = cover(image, apps_seen.secret_areas(apps_seen.windows()), left, top, image.width / width)
+    pixels = image.width
+    shot = fit(image, max_width, left, top)
+    if wayland.running():  # the desktop's picture can have other pixels than the X server
+        shot.scale *= width / pixels
     if grid:
         shot.image = draw_grid(shot.image)
     return shot

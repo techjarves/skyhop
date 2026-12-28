@@ -50,6 +50,10 @@ def passing(error: Exception) -> bool:
 
 def trouble(error: Exception) -> str:
     """Why a task stopped, in words for the user."""
+    from skyhop.wayland import NotAllowed, PasswordsOpen
+
+    if isinstance(error, (NotAllowed, PasswordsOpen)):  # these say it already
+        return str(error)
     if passing(error) or getattr(error, "status_code", None) is not None or type(error).__name__ == "APITimeoutError":
         return explain(error)
     return f"Something went wrong: {error}"

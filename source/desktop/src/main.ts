@@ -34,7 +34,7 @@ import {
 import { Engine } from './engine';
 import { dragIcon, revealApp, startGuide, type Guide } from './guide';
 import { askFor, permissions, restart } from './permissions';
-import { data, engineCommand, root, system } from './place';
+import { data, engineCommand, profile, root } from './place';
 import {
   BAR_MODES,
   CHANNELS,
@@ -46,14 +46,15 @@ import {
   type BarMode,
   type EngineEvent,
   type Payload,
+  type HostRequest,
   type PermissionName,
+  type PermissionState,
   type Settings,
   type Theme,
 } from './shared/ipc';
 
-// Everything Skyhop writes stays in its data folder; each kind of computer gets its own window storage.
-const profile = path.join(data, 'windows', system);
-mkdirSync(profile, { recursive: true });
+// Everything Skyhop writes stays in its data folder, except on Linux what Electron keeps for itself.
+mkdirSync(profile, { recursive: true, mode: 0o700 });
 app.setPath('userData', profile);
 app.setPath('sessionData', profile);
 app.setAppLogsPath(path.join(data, 'logs'));
@@ -690,7 +691,8 @@ function dockClicked(): void {
   if (setup || stage !== 'ready') return setupFirst();
   const opens = barMode === 'confirm' || !bar?.isVisible() || Boolean(barLeaving);
   if (!opens || barMode === 'working') return toggleBar();
-  if (settings || !app.isActive()) {
+  if (process.platform !== 'darwin' || settings || !app.isActive()) {
+    // only macOS has isActive
     rise();
     return toggleBar();
   }
@@ -930,6 +932,15 @@ function openSetup(): void {
   });
 }
 
+/** A Wayland desktop asks its own questions, about the screen and the shortcut. The engine puts them, and knows the answers. */
+async function linuxAccess(type: HostRequest): Promise<PermissionState> {
+  const parent = setup ? `x11:${setup.getNativeWindowHandle().readUInt32LE(0).toString(16)}` : ''; // the question opens in front of it
+  const request =
+    type === 'permissions.ask.screen' ? 'access.screen' : type === 'permissions.ask.shortcut' ? 'access.shortcut' : 'access.get';
+  const { needed, screen, shortcut, problem } = (await engine.request(request, { parent })) as Required<PermissionState>;
+  return { needed, screen, accessibility: screen, restart: false, ...(needed ? { shortcut, problem } : {}) };
+}
+
 /** Opens System Settings with a small panel beside it that holds Skyhop's icon, ready to drag into the list. */
 async function guideTo(name: PermissionName): Promise<void> {
   await askFor(name);
@@ -1099,6 +1110,7 @@ function listen(): void {
   });
   ipcMain.handle(CHANNELS.host, async (event, type: unknown) => {
     if (!fromApp(event) || !includes(HOST_REQUESTS, type)) throw new Error('not allowed');
+    if (process.platform === 'linux' && type !== 'app.restart') return linuxAccess(type);
     if (type === 'permissions.ask.screen') await guideTo('screen');
     if (type === 'permissions.ask.accessibility') await guideTo('accessibility');
     if (type === 'app.restart') restart();
