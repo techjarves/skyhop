@@ -7,7 +7,7 @@ Tell your computer what to do. An AI helper that reads the screen, clicks and ty
 🎥 **Watch the setup and demo video:** https://youtu.be/Ef5gWFw16nM
 
 <a href="https://youtu.be/Ef5gWFw16nM">
-  <img src="source/docs/images/video.jpg" width="800" alt="Watch the Skyhop setup and demo video on YouTube">
+  <img src="source/docs/images/skydive-on-usb.jpg" width="800" alt="Watch the Skyhop setup and demo video on YouTube">
 </a>
 
 **[Get started](#get-started)** &nbsp;·&nbsp; **[Choose an AI](#choose-your-ai)** &nbsp;·&nbsp; **[Privacy](#privacy)** &nbsp;·&nbsp; **[Known limits](#known-limits)** &nbsp;·&nbsp; **[Architecture](source/docs/ARCHITECTURE.md)**
