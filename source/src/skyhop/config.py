@@ -52,7 +52,7 @@ FREE_TIER_HINT = {
 
 
 # Models that give positions from 0 to 1000 across the screenshot, whatever they are told.
-RELATIVE_MODELS = re.compile(r"qwen-?3-?vl", re.I)
+RELATIVE_MODELS = re.compile(r"qwen-?3-?vl|gemini", re.I)
 
 
 @dataclass

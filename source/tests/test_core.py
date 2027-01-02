@@ -174,6 +174,8 @@ def test_local_provider_needs_no_key(monkeypatch):
 @pytest.mark.parametrize("cfg, relative", [
     (Config(provider="ollama"), True),  # the default model there
     (Config(provider="openrouter", model="qwen/Qwen3-VL-32B-Instruct"), True),
+    (Config(provider="gemini"), True),
+    (Config(provider="openrouter", model="google/gemini-3.5-flash-lite"), True),
     (Config(provider="openai"), False),
     (Config(provider="ollama", model="gemma4"), False),
     (Config(provider="ollama", model="my-finetune", coordinates="relative"), True),
