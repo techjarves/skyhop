@@ -1,10 +1,13 @@
 <div align="center">
 
-<a href="#get-started">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="source/docs/images/banner-dark.png">
-    <img src="source/docs/images/banner-light.png" alt="Skyhop: tell your computer what to do. An AI helper that reads the screen, clicks and types.">
-  </picture>
+# Skyhop
+
+Tell your computer what to do. An AI helper that reads the screen, clicks and types.
+
+🎥 **Watch the setup and demo video:** https://youtu.be/Ef5gWFw16nM
+
+<a href="https://youtu.be/Ef5gWFw16nM">
+  <img src="source/docs/images/video.jpg" width="800" alt="Watch the Skyhop setup and demo video on YouTube">
 </a>
 
 **[Get started](#get-started)** &nbsp;·&nbsp; **[Choose an AI](#choose-your-ai)** &nbsp;·&nbsp; **[Privacy](#privacy)** &nbsp;·&nbsp; **[Known limits](#known-limits)** &nbsp;·&nbsp; **[Architecture](source/docs/ARCHITECTURE.md)**
